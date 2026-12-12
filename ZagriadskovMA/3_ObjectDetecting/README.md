@@ -78,35 +78,39 @@ Inception V2 строит общую карту признаков для все
 
 ### Подготовка окружения и данных
 
+Выберите один из двух вариантов. За один запуск установщик подготавливает только выбранную среду и общий датасет. В новом окне PowerShell достаточно повторить команду активации нужной среды.
+
+**CPU** — обычная сборка OpenCV и NumPy в `.venv`.
+
 ```powershell
 python install_dependencies.py
-$py = ".\.venv\Scripts\python.exe"
-& $py main.py --help
+.\.venv\Scripts\Activate.ps1
+python main.py --help
 ```
 
-Установщик создаёт `.venv`, устанавливает OpenCV и NumPy и подготавливает датасет. При первом запуске каждой модели программа скачивает её веса и конфигурацию. Для повторного запуска используются файлы из `models/`. Чтобы отдельно подготовить данные, выполните `python -m detection.download_dataset`.
-
-На Windows x64 с совместимым драйвером NVIDIA можно сразу подготовить обе среды. Флаг `--cuda` дополнительно создаёт `.venv-cuda`, устанавливает сборку OpenCV с CUDA 12.9, cuDNN 9.10.2 и остальные библиотеки из `requirements-cuda.txt`, затем проверяет доступность CUDA в OpenCV DNN. В эксперименте использовался 64-битный Python 3.13.
+**CUDA** — отдельная среда `.venv-cuda` для Windows x64 с совместимым драйвером NVIDIA. Установщик загружает OpenCV с поддержкой CUDA 12.9, cuDNN 9.10.2 и остальные зависимости из `requirements-cuda.txt`, затем проверяет доступность CUDA в OpenCV DNN. В эксперименте использовался 64-битный Python 3.13.
 
 ```powershell
 python install_dependencies.py --cuda
-$py = ".\.venv-cuda\Scripts\python.exe"
-& $py main.py validate --model yolov3 --limit 3
+.\.venv-cuda\Scripts\Activate.ps1
+python main.py validate --model yolov3 --limit 3
 ```
 
-При запуске через этот интерпретатор режим `auto` выбирает доступную CUDA. В итоговом JSON поле `device` покажет `cuda`. Для команд вида `python main.py ...` активируйте среду в текущем PowerShell командой `.\.venv-cuda\Scripts\Activate.ps1`. Явный аргумент `--device cpu` включает вычисления на процессоре.
+По умолчанию программа выбирает доступную CUDA. В итоговом JSON поле `device` покажет `cuda`. В этой же среде можно запустить модель на процессоре с `--device cpu`. Для выхода из активной среды выполните `deactivate`.
+
+При первом запуске каждой модели программа скачивает веса и конфигурацию в `models/`. Для отдельной подготовки данных выполните `python -m detection.download_dataset`.
 
 ### Просмотр и сохранение детекций
 
 ```powershell
 # Одиночный кадр с просмотром. Нажмите клавишу в окне изображения для завершения.
-& $py main.py test --model ssd300 --input dataset/car_detection_dataset/imgs_MOV03478/000000.jpg --show
+python main.py test --model ssd300 --input dataset/car_detection_dataset/imgs_MOV03478/000000.jpg --show
 
 # Первые 30 кадров из штатной папки, с сохранением подписанных JPEG.
-& $py main.py test --model yolov3 --limit 30 --output results/frames
+python main.py test --model yolov3 --limit 30 --output results/frames
 
 # Подставьте путь к своему видео. Результат будет записан в MP4.
-& $py main.py test --model faster-rcnn --input traffic.mp4 --output results/traffic.mp4
+python main.py test --model faster-rcnn --input traffic.mp4 --output results/traffic.mp4
 ```
 
 В режиме `test` каждая строка детекций содержит номер кадра и список пар «рамка, уверенность». Пустой список означает, что при выбранном пороге модель не выделила автомобилей. В конце программа выводит JSON с моделью, устройством, числом обработанных кадров, FPS и средним временем вызова детектора.
@@ -115,13 +119,13 @@ $py = ".\.venv-cuda\Scripts\python.exe"
 
 ```powershell
 # Полный набор на CPU. Папка с кадрами и разметка выбраны по умолчанию.
-& $py main.py validate --model ssd300 --device cpu --confidence 0.30
+python main.py validate --model ssd300 --device cpu --confidence 0.30
 
 # Быстрое сравнение на GPU в подготовленной среде.
 .\.venv-cuda\Scripts\python.exe main.py validate --model yolov3 --device cuda --stride 27 --limit 128
 
 # Готовая пара весов и конфигурации после загрузки YOLOv3.
-& $py main.py validate --model yolov3 --weights models/yolov3.weights --config models/yolov3.cfg --limit 10
+python main.py validate --model yolov3 --weights models/yolov3.weights --config models/yolov3.cfg --limit 10
 ```
 
 В режиме `validate` JSON дополнительно содержит TP, FP, FN, TPR и FDR. В таблицах ниже F1 рассчитана по этим счётчикам. При проверке собственного видео передайте `--input` и `--annotations` с совпадающей нумерацией кадров.

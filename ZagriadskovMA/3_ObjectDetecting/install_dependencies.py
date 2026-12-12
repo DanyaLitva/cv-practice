@@ -1,4 +1,4 @@
-"""Подготовить данные, CPU-среду и опционально OpenCV DNN с CUDA."""
+"""Подготовить датасет и одну среду OpenCV DNN для CPU или CUDA."""
 import argparse
 import hashlib
 from http.client import HTTPException
@@ -95,14 +95,15 @@ print("OpenCV", cv2.__version__, "DNN CUDA ready")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cuda", action="store_true", help="Также создать .venv-cuda для Windows x64")
+    parser.add_argument("--cuda", action="store_true", help="Выбрать .venv-cuda для Windows x64 (по умолчанию .venv)")
     args = parser.parse_args()
     if args.cuda and (sys.platform != "win32" or sys.maxsize <= 2**32):
         parser.error("--cuda requires Windows x64 and 64-bit Python")
-    install_environment(".venv", "requirements.txt")
-    prepare_dataset()
     if args.cuda:
         install_cuda()
+    else:
+        install_environment(".venv", "requirements.txt")
+    prepare_dataset()
 
 
 if __name__ == "__main__":
