@@ -1,22 +1,73 @@
 """Подготовить данные, CPU-среду и опционально OpenCV DNN с CUDA."""
 import argparse
+import hashlib
+from http.client import HTTPException
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
+from urllib.request import Request, urlopen
 import venv
 
 from detection.download_dataset import main as prepare_dataset
 
 ROOT = Path(__file__).resolve().parent
+ASSET_API = "https://api.github.com/repos/cudawarped/opencv-python-cuda-wheels/releases/assets/270762804"
+
+
+def valid_wheel(path, checksum):
+    if not path.is_file():
+        return False
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest() == checksum
+
+
+def cuda_requirements(env, requirements):
+    # Сохраняем исходную ссылку и SHA-256 в одном месте — requirements-cuda.txt.
+    content = requirements.read_text(encoding="utf-8")
+    entry = next(line for line in content.splitlines() if line.startswith("opencv-contrib-python @ "))
+    url, checksum = entry.split(" @ ")[1].split("#sha256=")
+    cache = env / "wheels"
+    cache.mkdir(exist_ok=True)
+    wheel = cache / url.rsplit("/", 1)[1]
+    if not valid_wheel(wheel, checksum):
+        headers = {"User-Agent": "cv-practice/1.0", "Accept": "application/octet-stream"}
+        with TemporaryDirectory(dir=cache) as tmp:
+            download = Path(tmp) / wheel.name
+            for source in (url, ASSET_API):
+                print(f"Downloading OpenCV from {source}", flush=True)
+                try:
+                    request = Request(source, headers=headers)
+                    with urlopen(request, timeout=120) as response, download.open("wb") as file:
+                        shutil.copyfileobj(response, file)
+                except (OSError, HTTPException) as error:
+                    print(error, flush=True)
+                    continue
+                if valid_wheel(download, checksum):
+                    download.replace(wheel)
+                    break
+                print(f"Invalid download ({download.stat().st_size} bytes), SHA-256 mismatch.")
+            else:
+                raise SystemExit(f"Download {url} manually to {wheel} and retry --cuda.")
+    local = env / "requirements-cuda-local.txt"
+    local.write_text(content.replace(url, wheel.as_uri()), encoding="utf-8")
+    return local
 
 
 def install_environment(name, requirements):
     env = ROOT / name
     venv.EnvBuilder(with_pip=True).create(env)
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    dependencies = ROOT / requirements
+    if name == ".venv-cuda":
+        dependencies = cuda_requirements(env, dependencies)
     subprocess.run([str(python), "-m", "pip", "install", "--timeout", "120",
-                    "-r", str(ROOT / requirements)], check=True)
+                    "-r", str(dependencies)], check=True)
     return python
 
 
