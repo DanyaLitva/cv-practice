@@ -85,14 +85,13 @@ IoU — площадь пересечения двух рамок, делённ�
 | models.py | ModelWrapper.detect вызывает set_input, inference и process_output. YOLOv5 и YOLOv8And11 реализуют decode для двух форматов выхода |
 | frames.py | FrameReader.create выбирает DirectoryFrameReader или VideoFrameReader. FrameWriter.create выбирает DirectoryFrameWriter или VideoFrameWriter. batches читает пачки, write_batch записывает одну, write_all записывает последовательность пачек, release закрывает ресурс |
 | metrics.py | load_ground_truth группирует разметку по ID. calculate_iou считает перекрытие, calculate_frame_stats сопоставляет рамки, evaluate_dataset суммирует счётчики, calculate_metrics возвращает TPR и FDR |
-| test_lab.py | Проверяет восстановление координат, оба декодера, NMS, чтение и запись, порядок кадров, пропуск BUS и подсчёт метрик |
+
 
 Пачки относятся к чтению и записи. Каждая модель принимает одно изображение за вызов. В памяти хранится только текущая часть записи.
 
 ## Проверка без полного датасета
 
 ```bash
-python -m unittest -v
 python main.py validate --input example --annotations example.txt --model yolov5s
 ```
 
