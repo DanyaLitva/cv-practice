@@ -47,19 +47,21 @@ class ClassicalExtractor(FeatureExtractor):
 
 
 class SiftExtractor(ClassicalExtractor):
-    # Вокруг ключевой точки SIFT берёт сетку 4×4. В каждой ячейке копит
-    # силу перепадов яркости по 8 направлениям: 16 ячеек × 8 значений = 128.
+    # SIFT делит окрестность ключевой точки на 4 * 4 ячейки.
+    # Для каждой ячейки SIFT строит гистограмму по 8 направлениям градиента яркости.
+    # Чем больше величина градиента, тем больше его вклад в гистограмму.
+    # Длина дескриптора — 4 * 4 * 8 = 128 значений.
     def make_detector(self):
         return cv2.SIFT_create(nfeatures=400)
 
 
 class OrbExtractor(ClassicalExtractor):
-    # Вокруг точки ORB сравнивает яркость в 256 парах позиций с учётом поворота.
-    # Каждое сравнение даёт бит = 0 или 1. Т.е. 256 признаков. Эти биты упаковываются в 32 байта.
+    # ORB сравнивает яркость в 256 парах точек с учётом ориентации ключевой точки.
+    # Каждое сравнение даёт один бит. OpenCV хранит 256 бит в 32 байтах.
     def make_detector(self):
         return cv2.ORB_create(nfeatures=400)
 
-    # 32 байта распаковываются в 256 чисел, чтобы их можно было использовать в k-средних.
+    # Распаковываем биты, чтобы K-means учитывал каждое сравнение отдельно.
     def convert(self, descriptors):
         return np.unpackbits(descriptors, axis=1).astype(np.float32)
 
@@ -81,14 +83,13 @@ class CnnExtractorBase(FeatureExtractor):
         rgb = Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
         with torch.inference_mode():
             feature_map = self.network(self.transform(rgb).unsqueeze(0))[0]
-        # Каждая позиция на карте признаков станет строкой в таблице.
+        # Каждая строка содержит значения всех каналов в одной позиции карты признаков.
         return feature_map.flatten(1).T.contiguous().numpy()
 
 
 class ResNetExtractor(CnnExtractorBase):
-    # До конца layer3 сторона изображения уменьшается с 224 до 14.
-    # У блока 256 выходных каналов - числа double. Берём по числу из каждого канала
-    # в одной позиции: получается 196 участков по 256 признаков.
+    # Для входа 224 * 224 слой layer3 выдаёт карту 14 * 14 с 256 каналами.
+    # Получаем 196 дескрипторов по 256 значений.
     default_layer = "layer3"
 
     def build_network(self):
@@ -109,9 +110,8 @@ class ResNetExtractor(CnnExtractorBase):
 
 
 class MobileNetExtractor(CnnExtractorBase):
-    # В блоке features сторона уменьшается с 224 до 7.
-    # Последняя свёртка выдаёт 576 каналов, поэтому для каждой из 49
-    # позиций собираем 576 double чисел — по одному из каждого канала.
+    # Для входа 224 * 224 весь блок features выдаёт карту 7 * 7 с 576 каналами.
+    # Получаем 49 дескрипторов по 576 значений.
     default_layer = "features"
 
     def build_network(self):
