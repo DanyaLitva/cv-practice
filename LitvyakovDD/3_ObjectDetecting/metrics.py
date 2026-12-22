@@ -14,7 +14,6 @@ def load_ground_truth(path):
 
 
 def iou(a, b):
-    # IoU = площадь пересечения / площадь объединения.
     width = max(0, min(a[2], b[2]) - max(a[0], b[0]))
     height = max(0, min(a[3], b[3]) - max(a[1], b[1]))
     intersection = width * height
@@ -26,7 +25,6 @@ def iou(a, b):
 def calculate_frame_stats(detections, truth):
     remaining = truth.copy()
     tp = 0
-    # Сначала сопоставляем самые уверенные предсказания.
     for score, box in sorted(detections, reverse=True):
         if not remaining:
             break
@@ -34,7 +32,7 @@ def calculate_frame_stats(detections, truth):
         best = max(overlaps)
         if best >= 0.5:
             tp += 1
-            remaining.pop(overlaps.index(best))  # одну машину учитываем один раз
+            remaining.pop(overlaps.index(best))
     fp = len(detections) - tp
     fn = len(remaining)
     return tp, fp, fn

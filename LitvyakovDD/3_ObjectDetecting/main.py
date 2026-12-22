@@ -86,7 +86,7 @@ def main():
         detections = model.detect(image)
 
         if args.mode == "validate":
-            frame_id = int(path.stem)  # 000123.jpg соответствует кадру 123
+            frame_id = int(path.stem)
             found, extra, missed = calculate_frame_stats(detections, truth.get(frame_id, []))
             tp += found
             fp += extra
@@ -104,7 +104,7 @@ def main():
             raise OSError(f"Не удалось сохранить {path.name}")
         if args.show:
             cv2.imshow("CAR", image)
-            if cv2.waitKey(0) == 27:  # Esc
+            if cv2.waitKey(0) == 27:
                 print(f"Просмотр остановлен на кадре {number}")
                 break
 

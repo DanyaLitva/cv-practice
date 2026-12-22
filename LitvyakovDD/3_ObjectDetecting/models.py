@@ -22,7 +22,6 @@ class YOLO:
 
 
 def process_output(output, shape, car_id, conf):
-    # Из (1, 84, 6300) получаем по одной строке на каждую рамку.
     rows = output[0].T
     car_scores = rows[:, 4 + car_id]
     height, width = shape[:2]
@@ -31,7 +30,6 @@ def process_output(output, shape, car_id, conf):
 
     boxes, scores = [], []
     for row in rows[car_scores > conf]:
-        # Оставляем рамку, если среди 80 классов победил car.
         if row[4:].argmax() != car_id:
             continue
         cx, cy, w, h = row[:4]
@@ -43,7 +41,6 @@ def process_output(output, shape, car_id, conf):
             boxes.append((x1, y1, x2 - x1, y2 - y1))
             scores.append(float(row[4 + car_id]))
 
-    # OpenCV принимает (x, y, ширина, высота) и возвращает индексы оставшихся рамок.
     keep = cv2.dnn.NMSBoxes(boxes, scores, conf, 0.45)
     cars = []
     for i in keep:
