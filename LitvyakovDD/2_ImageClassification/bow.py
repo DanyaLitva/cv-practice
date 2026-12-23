@@ -11,7 +11,15 @@ class BagOfWords:
         self.layer = layer
         self.dictionary = MiniBatchKMeans(n_clusters=words, random_state=42, n_init=3)
         self.classifier = (SVC(kernel="rbf", C=10) if classifier == "svm" else
-                           RandomForestClassifier(n_estimators=150, random_state=42))
+                           RandomForestClassifier(
+    n_estimators=200,
+    max_depth=None,
+    min_samples_leaf=1,
+    max_features="sqrt",
+    class_weight="balanced",
+    random_state=42,
+    n_jobs=-1,
+))
 
     def fit_dictionary(self, descriptors):
         if len(descriptors) < self.dictionary.n_clusters:
